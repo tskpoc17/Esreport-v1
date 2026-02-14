@@ -27,7 +27,6 @@
         .btn-shot { background: var(--primary); color: white; }
         .btn-clr { background: #bdc3c7; color: white; }
 
-        /* 截圖模式 */
         body.screenshot-mode { background: white; padding: 10px; }
         body.screenshot-mode .action-bar, 
         body.screenshot-mode .empty-row { display: none !important; }
@@ -73,7 +72,6 @@
     </div>
 
 <script>
-    // --- 核心程式碼 ---
     const configs = [{ id: 'grid-a', prefix: 'a' }, { id: 'grid-b', prefix: 'b' }, { id: 'grid-c', prefix: 'c' }];
 
     function init() {
@@ -82,9 +80,8 @@
     }
 
     function addSlot(prefix, num) {
-        const container = document.getElementById(`grid-${prefix}`);
         if (document.getElementById(`${prefix}-row-${num}`)) return;
-
+        const container = document.getElementById(`grid-${prefix}`);
         const div = document.createElement('div');
         div.className = 'row empty-row';
         div.id = `${prefix}-row-${num}`;
@@ -92,14 +89,26 @@
             <div class="idx">${num}</div>
             <div class="input-box">
                 <label>列車</label>
-                <input type="tel" id="${prefix}-t-${num}" oninput="handleInput('${prefix}', ${num})">
+                <input type="tel" id="${prefix}-t-${num}" oninput="handleInput('${prefix}', ${num})" placeholder="輸入車次">
             </div>
             <div class="input-box">
                 <label>車廂</label>
-                <input type="tel" id="${prefix}-c-${num}" oninput="save()">
+                <input type="tel" id="${prefix}-c-${num}" oninput="save()" onfocus="autofillTrain('${prefix}', ${num})" placeholder="填入即存">
             </div>
         `;
         container.appendChild(div);
+    }
+
+    // 當點擊車廂輸入框時，如果列車是空的，自動抓上一筆
+    function autofillTrain(prefix, num) {
+        const currentTrain = document.getElementById(`${prefix}-t-${num}`);
+        if (num > 1 && currentTrain && currentTrain.value.trim() === "") {
+            const prevTrain = document.getElementById(`${prefix}-t-${num - 1}`);
+            if (prevTrain) {
+                currentTrain.value = prevTrain.value;
+                handleInput(prefix, num); // 觸發邏輯讓下一行產生
+            }
+        }
     }
 
     function handleInput(prefix, num) {
@@ -164,7 +173,7 @@
                     if (item.t || item.c) {
                         addSlot(conf.prefix, num);
                         document.getElementById(`${conf.prefix}-t-${num}`).value = item.t;
-                        document.getElementById(`${conf.prefix}-car-${num}`) ? document.getElementById(`${conf.prefix}-car-${num}`).value = item.c : null;
+                        document.getElementById(`${conf.prefix}-c-${num}`).value = item.c;
                         if (item.t) document.getElementById(`${conf.prefix}-row-${num}`).classList.remove('empty-row');
                         if (num < 10) addSlot(conf.prefix, num + 1);
                     }
@@ -177,29 +186,6 @@
     function resetForm() { if (confirm('確定清除？')) { localStorage.clear(); location.reload(); } }
 
     init();
-
-    // --- 外掛補丁：自動帶入完整列車編號 ---
-    (function() {
-        const observer = new MutationObserver((mutations) => {
-            mutations.forEach((mutation) => {
-                mutation.addedNodes.forEach((node) => {
-                    if (node.nodeType === 1 && node.classList.contains('row')) {
-                        const parts = node.id.split('-');
-                        const prefix = parts[0], currentNum = parseInt(parts[2]);
-                        if (currentNum > 1) {
-                            const prevVal = document.getElementById(`${prefix}-t-${currentNum - 1}`).value;
-                            const currentInput = document.getElementById(`${prefix}-t-${currentNum}`);
-                            if (prevVal && currentInput) {
-                                currentInput.value = prevVal; // 完整帶入字串
-                                save();
-                            }
-                        }
-                    }
-                });
-            });
-        });
-        ['grid-a', 'grid-b', 'grid-c'].forEach(id => observer.observe(document.getElementById(id), { childList: true }));
-    })();
 </script>
 </body>
 </html>
